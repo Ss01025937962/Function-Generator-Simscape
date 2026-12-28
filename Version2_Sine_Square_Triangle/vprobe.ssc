@@ -1,0 +1,30 @@
+component vprobe
+% Voltage Probe
+% Node voltage with respect to ground, like a scope probe. Draws no current.
+
+  nodes
+    p = foundation.electrical.electrical; % node
+  end
+
+  outputs
+    V = {0, 'V'}; % V
+  end
+
+  annotations
+    p : Side = left;
+    V : Side = right;
+  end
+
+  variables
+    i = {0, 'A'};
+  end
+
+  branches
+    i : p.i -> *;
+  end
+
+  equations
+    i == {0, 'A'};
+    V == p.v;
+  end
+end

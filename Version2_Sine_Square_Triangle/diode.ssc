@@ -1,0 +1,40 @@
+component diode
+% Diode
+% Exponential (Shockley) diode with series resistance.
+% Defaults = 1N4148 small-signal silicon diode.
+% Anode on the left, cathode on the right.
+
+  nodes
+    p = foundation.electrical.electrical; % A
+    n = foundation.electrical.electrical; % K
+  end
+
+  annotations
+    Icon = 'diode.png';
+    p : Side = left;
+    n : Side = right;
+  end
+
+  parameters
+    Is   = {2.52e-9, 'A'  };   % Saturation current
+    N    = {1.752,   '1'  };   % Emission coefficient
+    Rs   = {0.568,   'Ohm'};   % Series resistance
+    Vt   = {0.02585, 'V'  };   % Thermal voltage kT/q at 300 K
+    Gmin = {1e-12,   '1/Ohm'}; % Small parallel conductance (numerical aid)
+  end
+
+  variables
+    i  = {0, 'A'};             % anode -> cathode current
+    vj = {0, 'V'};             % junction voltage
+  end
+
+  branches
+    i : p.i -> n.i;
+  end
+
+  equations
+    p.v - n.v == vj + Rs*i;
+    % exponent capped at 40 so a bad solver guess cannot overflow exp()
+    i == Is*(exp(min(vj/(N*Vt), 40)) - 1) + Gmin*vj;
+  end
+end

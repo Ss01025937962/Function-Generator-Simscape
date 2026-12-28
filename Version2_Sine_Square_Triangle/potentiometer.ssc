@@ -1,0 +1,45 @@
+component potentiometer
+% Potentiometer
+% Three-terminal pot: end a (top), end b (bottom), wiper w (right).
+% k = wiper position: 1 = wiper at end a, 0 = wiper at end b.
+%   R(a-w) = Rtot*(1-k),   R(w-b) = Rtot*k
+
+  nodes
+    a = foundation.electrical.electrical; % a
+    b = foundation.electrical.electrical; % b
+    w = foundation.electrical.electrical; % wiper
+  end
+
+  annotations
+    Icon = 'potentiometer.png';
+    a : Side = top;
+    b : Side = bottom;
+    w : Side = right;
+  end
+
+  parameters
+    Rtot = {10e3, 'Ohm'};   % Total resistance
+    k    = {1,    '1'  };   % Wiper position (0..1)
+    Rmin = {1,    'Ohm'};   % End resistance (avoids a 0-ohm element)
+  end
+
+  variables
+    i1 = {0, 'A'};          % current a -> wiper
+    i2 = {0, 'A'};          % current wiper -> b
+  end
+
+  branches
+    i1 : a.i -> w.i;
+    i2 : w.i -> b.i;
+  end
+
+  intermediates
+    Raw = max(Rtot*(1-k), Rmin);
+    Rwb = max(Rtot*k,     Rmin);
+  end
+
+  equations
+    a.v - w.v == i1*Raw;
+    w.v - b.v == i2*Rwb;
+  end
+end

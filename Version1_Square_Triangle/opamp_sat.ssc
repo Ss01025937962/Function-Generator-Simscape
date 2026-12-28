@@ -1,0 +1,70 @@
+component opamp_sat
+% Op-Amp
+% Op-amp macromodel with supply pins (TL082-like defaults):
+%   - finite open-loop gain A, one dominant pole (gain-bandwidth GBW)
+%   - slew-rate limit SR
+%   - input offset voltage Vos (also starts oscillators, like real noise)
+%   - output clipped to the supply-pin voltages minus Vdrop
+%   - quiescent supply current Iq drawn from V+ to V-
+% Pins: - (inverting), + (non-inverting), out, V+ (top), V- (bottom).
+
+  nodes
+    n   = foundation.electrical.electrical; % -
+    p   = foundation.electrical.electrical; % +
+    out = foundation.electrical.electrical; % out
+    vcc = foundation.electrical.electrical; % V+
+    vee = foundation.electrical.electrical; % V-
+  end
+
+  annotations
+    Icon = 'opamp_sat.png';
+    [n, p] : Side = left;
+    out    : Side = right;
+    vcc    : Side = top;
+    vee    : Side = bottom;
+  end
+
+  parameters
+    A     = {2e5,    '1'  };   % Open-loop DC gain
+    GBW   = {3e6,    'Hz' };   % Gain-bandwidth product
+    SR    = {13e6,   'V/s'};   % Slew rate
+    Vos   = {1e-3,   'V'  };   % Input offset voltage
+    Vdrop = {1.5,    'V'  };   % Output headroom to each supply rail
+    Rin   = {1e12,   'Ohm'};   % Differential input resistance
+    Rout  = {75,     'Ohm'};   % Output resistance
+    Iq    = {1.4e-3, 'A'  };   % Quiescent supply current
+  end
+
+  variables
+    i_in = {0, 'A'};           % current from + input to - input
+    i_o  = {0, 'A'};           % current flowing into the output pin
+    i_s  = {0, 'A'};           % supply current V+ -> V-
+    vx   = {0, 'V'};           % internal amplifier-stage voltage (state)
+  end
+
+  branches
+    i_in : p.i   -> n.i;
+    i_o  : out.i -> *;
+    i_s  : vcc.i -> vee.i;
+  end
+
+  intermediates
+    vd    = p.v - n.v + Vos;                    % effective differential input
+    vmax  = max(vcc.v, vee.v) - Vdrop;          % highest possible output
+    vmin  = min(vcc.v, vee.v) + Vdrop;          % lowest possible output
+    wp    = 2*pi*GBW/A;                         % dominant pole [rad/s]
+    dv    = min(max(wp*(A*vd - vx), -SR), SR);  % linear response, slew limited
+  end
+
+  equations
+    i_in == (p.v - n.v)/Rin;
+    i_s  == Iq;
+    % Anti-windup: internal state stops at the rails (fast saturation recovery)
+    if (vx >= vmax && dv > {0,'V/s'}) || (vx <= vmin && dv < {0,'V/s'})
+      vx.der == {0, 'V/s'};
+    else
+      vx.der == dv;
+    end
+    out.v == min(max(vx, vmin), vmax) + Rout*i_o;
+  end
+end
